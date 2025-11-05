@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宇尚佰-定价毛利润计算表</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 25px;
+            overflow-x: auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #3498db;
+            font-weight: 700;
+            font-size: 28px;
+            background: linear-gradient(to right, #3498db, #2c3e50);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .company-name {
+            text-align: center;
+            font-size: 18px;
+            color: #3498db;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .description {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #7f8c8d;
+            font-size: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            min-width: 1200px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        th {
+            background: linear-gradient(to bottom, #3498db, #2980b9);
+            color: white;
+            font-weight: 600;
+            padding: 14px 15px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            font-size: 14px;
+        }
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ecf0f1;
+            text-align: center;
+            font-size: 14px;
+            vertical-align: top;
+        }
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        tr:hover {
+            background-color: #e8f4fc;
+            transition: background-color 0.3s;
+        }
+        input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 14px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+        /* 产品名称输入框美化样式 */
+        .product-name-input {
+            white-space: normal;
+            word-wrap: break-word;
+            word-break: break-all;
+            min-height: 40px;
+            line-height: 1.4;
+            resize: vertical;
+            overflow-y: auto;
+            text-align: left;
+            padding: 10px 12px;
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(to bottom, #fafbfc, #f1f3f4);
+            transition: all 0.3s ease;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .product-name-input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2), inset 0 1px 3px rgba(0,0,0,0.05);
+            background: white;
+        }
+        .product-name-input:hover {
+            border-color: #bbb;
+            background: white;
+        }
+        .product-name-input::placeholder {
+            color: #aaa;
+            font-style: italic;
+        }
+        .profit-positive {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        .profit-negative {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            background: linear-gradient(to bottom, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            margin: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        button:hover {
+            background: linear-gradient(to bottom, #2980b9, #2573a7);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .summary {
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+            border-left: 4px solid #3498db;
+        }
+        .summary h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 10px;
+        }
+        .summary-content {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        .summary-item {
+            text-align: center;
+            padding: 10px;
+            min-width: 150px;
+        }
+        .summary-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        .summary-label {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .formula-explanation {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            font-size: 14px;
+            border-left: 4px solid #2ecc71;
+        }
+        .formula-explanation h3 {
+            color: #2c3e50;
+            margin-top: 0;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 10px;
+        }
+        .formula {
+            background-color: #e8f4fc;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            border-left: 3px solid #3498db;
+        }
+        .note {
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .saved-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2ecc71;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 4px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .cost-config {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .cost-config label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+        }
+        .cost-config input[type="number"] {
+            width: 80px;
+        }
+        .cost-config input[type="checkbox"] {
+            width: auto;
+        }
+        .config-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+        .config-section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .search-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #e74c3c;
+        }
+        .search-section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .search-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+        }
+        .search-input input {
+            text-align: left;
+            padding-left: 35px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path fill="%237f8c8d" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: 10px center;
+        }
+        .search-stats {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .highlight {
+            background-color: #fff3cd;
+            font-weight: bold;
+        }
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        .export-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #9b59b6;
+        }
+        .export-section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .invoice-rate-input {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .invoice-rate-input input {
+            width: 60px;
+        }
+        .logo-section {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            th, td {
+                padding: 10px 12px;
+                font-size: 13px;
+            }
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            button {
+                width: 100%;
+                margin: 5px 0;
+            }
+            .cost-config {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .search-controls {
+                flex-direction: column;
+            }
+            .search-input {
+                width: 100%;
+            }
+            .export-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo-section">
+            <div class="logo">宇尚佰</div>
+        </div>
+        <h1>定价毛利润计算表</h1>
+        <p class="description">输入产品基本信息，系统将自动计算各项利润指标。所有数据会自动保存到浏览器本地存储。</p>
+        
+        <div class="config-section">
+            <h3>实际成本价配置</h3>
+            <div class="cost-config">
+                <label>
+                    采购邮费(元):
+                    <input type="number" id="shippingCost" step="0.01" min="0" value="10">
+                </label>
+                <label>
+                    <input type="checkbox" id="includeInvoice" checked>
+                    含发票
+                </label>
+                <div class="invoice-rate-input">
+                    <span>发票税率:</span>
+                    <input type="number" id="invoiceRate" step="0.01" min="0" max="100" value="6">
+                    <span>%</span>
+                </div>
+                <button id="applyConfig">应用到所有产品</button>
+            </div>
+            <p class="note">实际成本价 = 成本价 + 采购邮费 + (含发票 ? 成本价 × 发票税率% : 0)</p>
+        </div>
+        
+        <div class="search-section">
+            <h3>产品搜索</h3>
+            <div class="search-controls">
+                <div class="search-input">
+                    <input type="text" id="searchInput" placeholder="输入产品名称或颜色进行搜索...">
+                </div>
+                <button id="clearSearch">清除搜索</button>
+            </div>
+            <div class="search-stats">
+                找到 <span id="searchCount">0</span> 个产品（共 <span id="totalCount">0</span> 个）
+            </div>
+        </div>
+        
+        <div class="export-section">
+            <h3>数据导出</h3>
+            <div class="export-buttons">
+                <button id="exportExcel">导出为Excel (.xlsx)</button>
+                <button id="exportJson">导出为JSON (.json)</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="addRow">+ 添加新产品</button>
+            <button id="resetTable">重置表格</button>
+            <button id="importData">导入数据</button>
+        </div>
+        
+        <table id="productTable">
+            <thead>
+                <tr>
+                    <th>产品名称</th>
+                    <th>颜色</th>
+                    <th>成本价(元)</th>
+                    <th>实际成本价</th>
+                    <th>供货价(元)</th>
+                    <th>广告费预测(元)</th>
+                    <th>利润(元)</th>
+                    <th>毛利润率</th>
+                    <th>10%毛利率价格</th>
+                    <th>20%毛利率价格</th>
+                    <th>30%毛利率价格</th>
+                    <th>40%毛利率价格</th>
+                    <th>50%毛利率价格</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- 行数据将由JavaScript动态生成 -->
+            </tbody>
+        </table>
+        
+        <div class="summary">
+            <h3>利润概览</h3>
+            <div class="summary-content">
+                <div class="summary-item">
+                    <div class="summary-value" id="avgProfitMargin">0%</div>
+                    <div class="summary-label">平均毛利润率</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="totalProfit">0</div>
+                    <div class="summary-label">总利润 (元)</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="productCount">0</div>
+                    <div class="summary-label">产品数量</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="highestProfitProduct">-</div>
+                    <div class="summary-label">利润最高产品</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="formula-explanation">
+            <h3>计算公式说明</h3>
+            <div class="formula">
+                实际成本价 = 成本价 + 采购邮费 + (含发票 ? 成本价 × 发票税率% : 0)
+            </div>
+            <div class="formula">
+                利润 = 供货价 - 实际成本价 - 广告费预测
+            </div>
+            <div class="formula">
+                毛利润率 = 利润 ÷ 供货价 × 100%
+            </div>
+            <div class="formula">
+                X%毛利率价格 = 实际成本价 ÷ (1 - X%)
+            </div>
+            <p class="note">注: 所有计算均基于四舍五入保留两位小数，数据自动保存到浏览器本地存储。</p>
+        </div>
+    </div>
+
+    <div class="saved-indicator" id="savedIndicator">数据已自动保存</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tableBody = document.getElementById('tableBody');
+            const addRowBtn = document.getElementById('addRow');
+            const resetTableBtn = document.getElementById('resetTable');
+            const importDataBtn = document.getElementById('importData');
+            const exportExcelBtn = document.getElementById('exportExcel');
+            const exportJsonBtn = document.getElementById('exportJson');
+            const savedIndicator = document.getElementById('savedIndicator');
+            const shippingCostInput = document.getElementById('shippingCost');
+            const includeInvoiceCheckbox = document.getElementById('includeInvoice');
+            const invoiceRateInput = document.getElementById('invoiceRate');
+            const applyConfigBtn = document.getElementById('applyConfig');
+            const searchInput = document.getElementById('searchInput');
+            const clearSearchBtn = document.getElementById('clearSearch');
+            const searchCount = document.getElementById('searchCount');
+            const totalCount = document.getElementById('totalCount');
+            
+            // 从本地存储加载数据或使用默认数据
+            let productData = JSON.parse(localStorage.getItem('productData')) || [
+                { name: '智能手机', color: '黑色', cost: 1500, supplyPrice: 2000, adCost: 100 },
+                { name: '无线耳机', color: '白色', cost: 200, supplyPrice: 350, adCost: 30 },
+                { name: '智能手表', color: '银色', cost: 800, supplyPrice: 1200, adCost: 80 }
+            ];
+            
+            // 从本地存储加载配置或使用默认值
+            let config = JSON.parse(localStorage.getItem('costConfig')) || {
+                shippingCost: 10,
+                includeInvoice: true,
+                invoiceRate: 6
+            };
+            
+            // 搜索相关变量
+            let searchTerm = '';
+            let filteredProducts = [...productData];
+            
+            // 应用配置到界面
+            shippingCostInput.value = config.shippingCost;
+            includeInvoiceCheckbox.checked = config.includeInvoice;
+            invoiceRateInput.value = config.invoiceRate;
+            
+            // 计算实际成本价
+            function calculateActualCost(cost) {
+                const shippingCost = parseFloat(config.shippingCost) || 0;
+                const invoiceCost = config.includeInvoice ? cost * (config.invoiceRate / 100) : 0;
+                return parseFloat((cost + shippingCost + invoiceCost).toFixed(2));
+            }
+            
+            // 模糊搜索函数
+            function fuzzySearch(products, term) {
+                if (!term.trim()) return products;
+                
+                const lowerTerm = term.toLowerCase();
+                return products.filter(product => {
+                    const nameMatch = product.name.toLowerCase().includes(lowerTerm);
+                    const colorMatch = product.color.toLowerCase().includes(lowerTerm);
+                    return nameMatch || colorMatch;
+                });
+            }
+            
+            // 渲染表格
+            function renderTable() {
+                tableBody.innerHTML = '';
+                
+                // 更新搜索统计
+                totalCount.textContent = productData.length;
+                searchCount.textContent = filteredProducts.length;
+                
+                if (filteredProducts.length === 0) {
+                    const noResultsRow = document.createElement('tr');
+                    noResultsRow.innerHTML = `<td colspan="13" class="no-results">没有找到匹配的产品</td>`;
+                    tableBody.appendChild(noResultsRow);
+                    return;
+                }
+                
+                filteredProducts.forEach((product, index) => {
+                    const row = document.createElement('tr');
+                    
+                    // 计算各项值
+                    const actualCost = calculateActualCost(product.cost);
+                    const profit = parseFloat((product.supplyPrice - actualCost - product.adCost).toFixed(2));
+                    const profitMargin = product.supplyPrice > 0 ? parseFloat((profit / product.supplyPrice * 100).toFixed(2)) : 0;
+                    
+                    // 生成不同毛利率的价格
+                    let markupHTML = '';
+                    for (let margin of [10, 20, 30, 40, 50]) {
+                        const targetPrice = parseFloat((actualCost / (1 - margin/100)).toFixed(2));
+                        markupHTML += `<td>${targetPrice.toFixed(2)}</td>`;
+                    }
+                    
+                    row.innerHTML = `
+                        <td>
+                            <textarea class="product-name-input" data-index="${getOriginalIndex(product)}" data-field="name" placeholder="输入产品名称...">${product.name}</textarea>
+                        </td>
+                        <td><input type="text" value="${product.color}" data-index="${getOriginalIndex(product)}" data-field="color"></td>
+                        <td><input type="number" step="0.01" value="${product.cost}" data-index="${getOriginalIndex(product)}" data-field="cost"></td>
+                        <td>${actualCost.toFixed(2)}</td>
+                        <td><input type="number" step="0.01" value="${product.supplyPrice}" data-index="${getOriginalIndex(product)}" data-field="supplyPrice"></td>
+                        <td><input type="number" step="0.01" value="${product.adCost}" data-index="${getOriginalIndex(product)}" data-field="adCost"></td>
+                        <td class="${profit >= 0 ? 'profit-positive' : 'profit-negative'}">${profit.toFixed(2)}</td>
+                        <td class="${profitMargin >= 0 ? 'profit-positive' : 'profit-negative'}">${profitMargin.toFixed(2)}%</td>
+                        ${markupHTML}
+                    `;
+                    
+                    tableBody.appendChild(row);
+                });
+                
+                updateSummary();
+                saveData();
+            }
+            
+            // 获取产品在原始数据中的索引
+            function getOriginalIndex(product) {
+                return productData.findIndex(p => 
+                    p.name === product.name && 
+                    p.color === product.color && 
+                    p.cost === product.cost
+                );
+            }
+            
+            // 更新摘要统计
+            function updateSummary() {
+                let totalProfit = 0;
+                let totalMargin = 0;
+                let validProducts = 0;
+                let highestProfit = -Infinity;
+                let highestProfitProduct = '-';
+                
+                // 使用过滤后的产品计算统计
+                const productsToCalculate = searchTerm ? filteredProducts : productData;
+                
+                productsToCalculate.forEach(product => {
+                    const actualCost = calculateActualCost(product.cost);
+                    const profit = parseFloat((product.supplyPrice - actualCost - product.adCost).toFixed(2));
+                    const profitMargin = product.supplyPrice > 0 ? (profit / product.supplyPrice * 100) : 0;
+                    
+                    totalProfit += profit;
+                    if (!isNaN(profitMargin) && isFinite(profitMargin)) {
+                        totalMargin += profitMargin;
+                        validProducts++;
+                    }
+                    
+                    // 查找利润最高的产品
+                    if (profit > highestProfit) {
+                        highestProfit = profit;
+                        highestProfitProduct = product.name;
+                    }
+                });
+                
+                document.getElementById('totalProfit').textContent = totalProfit.toFixed(2);
+                document.getElementById('productCount').textContent = productsToCalculate.length;
+                document.getElementById('avgProfitMargin').textContent = validProducts > 0 ? (totalMargin / validProducts).toFixed(2) + '%' : '0%';
+                document.getElementById('highestProfitProduct').textContent = highestProfitProduct;
+            }
+            
+            // 保存数据到本地存储
+            function saveData() {
+                localStorage.setItem('productData', JSON.stringify(productData));
+                localStorage.setItem('costConfig', JSON.stringify(config));
+                
+                // 显示保存提示
+                savedIndicator.style.opacity = 1;
+                setTimeout(() => {
+                    savedIndicator.style.opacity = 0;
+                }, 2000);
+            }
+            
+            // 添加新行
+            addRowBtn.addEventListener('click', function() {
+                productData.push({
+                    name: '新产品',
+                    color: '默认',
+                    cost: 0,
+                    supplyPrice: 0,
+                    adCost: 0
+                });
+                // 重新应用搜索过滤
+                filteredProducts = fuzzySearch(productData, searchTerm);
+                renderTable();
+            });
+            
+            // 重置表格
+            resetTableBtn.addEventListener('click', function() {
+                if (confirm('确定要重置表格吗？所有数据将被清除。')) {
+                    productData = [];
+                    filteredProducts = [];
+                    searchTerm = '';
+                    searchInput.value = '';
+                    localStorage.removeItem('productData');
+                    renderTable();
+                }
+            });
+            
+            // 导出为Excel
+            exportExcelBtn.addEventListener('click', function() {
+                // 创建工作簿
+                const wb = XLSX.utils.book_new();
+                
+                // 准备数据
+                const excelData = [];
+                
+                // 添加标题行
+                const headers = [
+                    '产品名称', '颜色', '成本价(元)', '实际成本价(元)', '供货价(元)', 
+                    '广告费预测(元)', '利润(元)', '毛利润率(%)', '10%毛利率价格(元)', 
+                    '20%毛利率价格(元)', '30%毛利率价格(元)', '40%毛利率价格(元)', '50%毛利率价格(元)'
+                ];
+                excelData.push(headers);
+                
+                // 添加数据行
+                productData.forEach(product => {
+                    const actualCost = calculateActualCost(product.cost);
+                    const profit = parseFloat((product.supplyPrice - actualCost - product.adCost).toFixed(2));
+                    const profitMargin = product.supplyPrice > 0 ? parseFloat((profit / product.supplyPrice * 100).toFixed(2)) : 0;
+                    
+                    const row = [
+                        product.name,
+                        product.color,
+                        product.cost,
+                        actualCost,
+                        product.supplyPrice,
+                        product.adCost,
+                        profit,
+                        profitMargin
+                    ];
+                    
+                    // 添加不同毛利率的价格
+                    for (let margin of [10, 20, 30, 40, 50]) {
+                        const targetPrice = parseFloat((actualCost / (1 - margin/100)).toFixed(2));
+                        row.push(targetPrice);
+                    }
+                    
+                    excelData.push(row);
+                });
+                
+                // 创建工作表
+                const ws = XLSX.utils.aoa_to_sheet(excelData);
+                
+                // 设置列宽
+                const colWidths = [
+                    {wch: 15}, {wch: 10}, {wch: 12}, {wch: 15}, {wch: 12},
+                    {wch: 15}, {wch: 12}, {wch: 15}, {wch: 18}, {wch: 18},
+                    {wch: 18}, {wch: 18}, {wch: 18}
+                ];
+                ws['!cols'] = colWidths;
+                
+                // 添加工作表到工作簿
+                XLSX.utils.book_append_sheet(wb, ws, "宇尚佰-定价毛利润计算表");
+                
+                // 导出Excel文件
+                XLSX.writeFile(wb, `宇尚佰-定价毛利润计算表_${new Date().toISOString().slice(0,10)}.xlsx`);
+            });
+            
+            // 导出为JSON
+            exportJsonBtn.addEventListener('click', function() {
+                const exportData = {
+                    products: productData,
+                    config: config,
+                    exportDate: new Date().toISOString()
+                };
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
+                const downloadAnchorNode = document.createElement('a');
+                downloadAnchorNode.setAttribute("href", dataStr);
+                downloadAnchorNode.setAttribute("download", `宇尚佰-定价毛利润计算表_${new Date().toISOString().slice(0,10)}.json`);
+                document.body.appendChild(downloadAnchorNode);
+                downloadAnchorNode.click();
+                downloadAnchorNode.remove();
+            });
+            
+            // 导入数据
+            importDataBtn.addEventListener('click', function() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = e => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        try {
+                            const importedData = JSON.parse(event.target.result);
+                            if (importedData.products && Array.isArray(importedData.products)) {
+                                productData = importedData.products;
+                                if (importedData.config) {
+                                    config = importedData.config;
+                                    shippingCostInput.value = config.shippingCost;
+                                    includeInvoiceCheckbox.checked = config.includeInvoice;
+                                    invoiceRateInput.value = config.invoiceRate;
+                                }
+                                // 重新应用搜索过滤
+                                filteredProducts = fuzzySearch(productData, searchTerm);
+                                renderTable();
+                                alert('数据导入成功！');
+                            } else {
+                                alert('文件格式不正确！');
+                            }
+                        } catch (error) {
+                            alert('文件读取失败，请检查文件格式！');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                input.click();
+            });
+            
+            // 更新配置
+            function updateConfig() {
+                config.shippingCost = parseFloat(shippingCostInput.value) || 0;
+                config.includeInvoice = includeInvoiceCheckbox.checked;
+                config.invoiceRate = parseFloat(invoiceRateInput.value) || 0;
+                saveData();
+                renderTable();
+            }
+            
+            // 配置更改事件
+            shippingCostInput.addEventListener('change', updateConfig);
+            includeInvoiceCheckbox.addEventListener('change', updateConfig);
+            invoiceRateInput.addEventListener('change', updateConfig);
+            
+            // 应用到所有产品按钮
+            applyConfigBtn.addEventListener('click', updateConfig);
+            
+            // 搜索功能
+            function performSearch() {
+                searchTerm = searchInput.value;
+                filteredProducts = fuzzySearch(productData, searchTerm);
+                renderTable();
+            }
+            
+            // 搜索输入事件 - 使用防抖技术
+            let searchTimeout;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(performSearch, 300);
+            });
+            
+            // 清除搜索
+            clearSearchBtn.addEventListener('click', function() {
+                searchInput.value = '';
+                performSearch();
+            });
+            
+            // 输入事件处理 - 使用防抖技术
+            let inputTimeout;
+            tableBody.addEventListener('input', function(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                    // 清除之前的定时器
+                    clearTimeout(inputTimeout);
+                    
+                    // 设置新的定时器，延迟更新
+                    inputTimeout = setTimeout(() => {
+                        const index = parseInt(e.target.getAttribute('data-index'));
+                        const field = e.target.getAttribute('data-field');
+                        let value = e.target.value;
+                        
+                        if (field === 'cost' || field === 'supplyPrice' || field === 'adCost') {
+                            value = parseFloat(value) || 0;
+                        }
+                        
+                        productData[index][field] = value;
+                        // 重新应用搜索过滤
+                        filteredProducts = fuzzySearch(productData, searchTerm);
+                        renderTable();
+                    }, 800); // 延迟800毫秒后更新
+                }
+            });
+            
+            // 初始渲染
+            filteredProducts = [...productData];
+            renderTable();
+        });
+    </script>
+</body>
+</html>
