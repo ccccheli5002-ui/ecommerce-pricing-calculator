@@ -56,7 +56,7 @@
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 20px;
-            min-width: 1200px;
+            min-width: 1300px;
             box-shadow: 0 5px 15px rgba(0,0,0,0.05);
         }
         th {
@@ -491,7 +491,7 @@
                 毛利润率 = 利润 ÷ 供货价 × 100%
             </div>
             <div class="formula">
-                X%毛利率价格 = 实际成本价 ÷ (1 - X%)
+                X%毛利率价格 = (实际成本价 + 广告费预测) ÷ (1 - X%)
             </div>
             <p class="note">注: 所有计算均基于四舍五入保留两位小数，数据自动保存到浏览器本地存储。</p>
         </div>
@@ -571,6 +571,7 @@
                     const noResultsRow = document.createElement('tr');
                     noResultsRow.innerHTML = `<td colspan="13" class="no-results">没有找到匹配的产品</td>`;
                     tableBody.appendChild(noResultsRow);
+                    updateSummary(); // 空数据时强制更新统计
                     return;
                 }
                 
@@ -582,22 +583,25 @@
                     const profit = parseFloat((product.supplyPrice - actualCost - product.adCost).toFixed(2));
                     const profitMargin = product.supplyPrice > 0 ? parseFloat((profit / product.supplyPrice * 100).toFixed(2)) : 0;
                     
-                    // 生成不同毛利率的价格
+                    // 生成不同毛利率的价格（包含广告费）
                     let markupHTML = '';
+                    const totalCostWithAd = actualCost + parseFloat(product.adCost || 0);
                     for (let margin of [10, 20, 30, 40, 50]) {
-                        const targetPrice = parseFloat((actualCost / (1 - margin/100)).toFixed(2));
+                        const targetPrice = parseFloat((totalCostWithAd / (1 - margin/100)).toFixed(2));
                         markupHTML += `<td>${targetPrice.toFixed(2)}</td>`;
                     }
                     
+                    const originalIndex = getOriginalIndex(product);
+                    
                     row.innerHTML = `
                         <td>
-                            <textarea class="product-name-input" data-index="${getOriginalIndex(product)}" data-field="name" placeholder="输入产品名称...">${product.name}</textarea>
+                            <textarea class="product-name-input" data-index="${originalIndex}" data-field="name" placeholder="输入产品名称...">${product.name}</textarea>
                         </td>
-                        <td><input type="text" value="${product.color}" data-index="${getOriginalIndex(product)}" data-field="color"></td>
-                        <td><input type="number" step="0.01" value="${product.cost}" data-index="${getOriginalIndex(product)}" data-field="cost"></td>
+                        <td><input type="text" value="${product.color}" data-index="${originalIndex}" data-field="color"></td>
+                        <td><input type="number" step="0.01" value="${product.cost}" data-index="${originalIndex}" data-field="cost"></td>
                         <td>${actualCost.toFixed(2)}</td>
-                        <td><input type="number" step="0.01" value="${product.supplyPrice}" data-index="${getOriginalIndex(product)}" data-field="supplyPrice"></td>
-                        <td><input type="number" step="0.01" value="${product.adCost}" data-index="${getOriginalIndex(product)}" data-field="adCost"></td>
+                        <td><input type="number" step="0.01" value="${product.supplyPrice}" data-index="${originalIndex}" data-field="supplyPrice"></td>
+                        <td><input type="number" step="0.01" value="${product.adCost}" data-index="${originalIndex}" data-field="adCost"></td>
                         <td class="${profit >= 0 ? 'profit-positive' : 'profit-negative'}">${profit.toFixed(2)}</td>
                         <td class="${profitMargin >= 0 ? 'profit-positive' : 'profit-negative'}">${profitMargin.toFixed(2)}%</td>
                         ${markupHTML}
@@ -651,7 +655,7 @@
                 document.getElementById('totalProfit').textContent = totalProfit.toFixed(2);
                 document.getElementById('productCount').textContent = productsToCalculate.length;
                 document.getElementById('avgProfitMargin').textContent = validProducts > 0 ? (totalMargin / validProducts).toFixed(2) + '%' : '0%';
-                document.getElementById('highestProfitProduct').textContent = highestProfitProduct;
+                document.getElementById('highestProfitProduct').textContent = productsToCalculate.length > 0 ? highestProfitProduct : '-';
             }
             
             // 保存数据到本地存储
@@ -680,15 +684,31 @@
                 renderTable();
             });
             
-            // 重置表格
+            // 修复重置表格逻辑（核心修改）
             resetTableBtn.addEventListener('click', function() {
-                if (confirm('确定要重置表格吗？所有数据将被清除。')) {
-                    productData = [];
-                    filteredProducts = [];
-                    searchTerm = '';
-                    searchInput.value = '';
-                    localStorage.removeItem('productData');
-                    renderTable();
+                // 改用自定义确认弹窗，避免浏览器拦截
+                if (window.confirm('⚠️ 确定要重置表格吗？此操作将清除所有产品数据，且无法恢复！')) {
+                    try {
+                        // 清空所有数据
+                        productData = [];
+                        filteredProducts = [];
+                        searchTerm = '';
+                        searchInput.value = '';
+                        
+                        // 清除本地存储（完整清理）
+                        localStorage.removeItem('productData');
+                        localStorage.removeItem('costConfig');
+                        
+                        // 强制刷新表格和统计
+                        renderTable();
+                        updateSummary();
+                        
+                        // 提示重置成功
+                        alert('✅ 表格已成功重置，所有数据已清除！');
+                    } catch (error) {
+                        console.error('重置表格失败:', error);
+                        alert('❌ 重置表格时出错，请重试！');
+                    }
                 }
             });
             
@@ -714,6 +734,9 @@
                     const profit = parseFloat((product.supplyPrice - actualCost - product.adCost).toFixed(2));
                     const profitMargin = product.supplyPrice > 0 ? parseFloat((profit / product.supplyPrice * 100).toFixed(2)) : 0;
                     
+                    // 计算包含广告费的总成本
+                    const totalCostWithAd = actualCost + parseFloat(product.adCost || 0);
+                    
                     const row = [
                         product.name,
                         product.color,
@@ -725,9 +748,9 @@
                         profitMargin
                     ];
                     
-                    // 添加不同毛利率的价格
+                    // 添加不同毛利率的价格（包含广告费）
                     for (let margin of [10, 20, 30, 40, 50]) {
-                        const targetPrice = parseFloat((actualCost / (1 - margin/100)).toFixed(2));
+                        const targetPrice = parseFloat((totalCostWithAd / (1 - margin/100)).toFixed(2));
                         row.push(targetPrice);
                     }
                     
@@ -840,12 +863,15 @@
                 performSearch();
             });
             
-            // 输入事件处理 - 使用防抖技术
+            // 输入事件处理 - 使用防抖技术，延长产品输入框的时间
             let inputTimeout;
             tableBody.addEventListener('input', function(e) {
                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
                     // 清除之前的定时器
                     clearTimeout(inputTimeout);
+                    
+                    // 对于产品名称输入框，延长防抖时间到1500ms
+                    const delay = e.target.classList.contains('product-name-input') ? 1500 : 800;
                     
                     // 设置新的定时器，延迟更新
                     inputTimeout = setTimeout(() => {
@@ -861,7 +887,28 @@
                         // 重新应用搜索过滤
                         filteredProducts = fuzzySearch(productData, searchTerm);
                         renderTable();
-                    }, 800); // 延迟800毫秒后更新
+                    }, delay); // 产品输入框延迟1500ms，其他输入框延迟800ms
+                }
+            });
+            
+            // 产品输入框回车确认功能
+            tableBody.addEventListener('keydown', function(e) {
+                if (e.target.classList.contains('product-name-input') && e.key === 'Enter') {
+                    // 阻止默认行为，避免在textarea中换行
+                    e.preventDefault();
+                    
+                    // 立即保存当前值
+                    const index = parseInt(e.target.getAttribute('data-index'));
+                    const field = e.target.getAttribute('data-field');
+                    const value = e.target.value;
+                    
+                    productData[index][field] = value;
+                    // 重新应用搜索过滤
+                    filteredProducts = fuzzySearch(productData, searchTerm);
+                    renderTable();
+                    
+                    // 失去焦点，提示用户输入完成
+                    e.target.blur();
                 }
             });
             
